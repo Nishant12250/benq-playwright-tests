@@ -18,7 +18,7 @@ async function main() {
   console.log('=== Image src audit ===');
   console.log(`Start URL : ${cfg.startUrl}`);
   console.log(`Scope     : ${cfg.origin}${cfg.scope}`);
-  console.log(`Rule      : every <img> src must be hosted on ${cfg.requiredDomain}`);
+  console.log(`Rule      : <img> src passes if hosted on ${cfg.requiredDomain}${cfg.allowedPaths.map(p => ` OR contains "${p}"`).join('')}`);
   console.log(`Max pages : ${cfg.maxPages}\n`);
 
   const startedAt = new Date();
@@ -29,7 +29,7 @@ async function main() {
     page.setDefaultTimeout(30000);
 
     const result = await crawl(page, cfg, (p, done, queued) => {
-      for (const img of p.images) Object.assign(img, evaluateImage(img, p.url, cfg.requiredDomain));
+      for (const img of p.images) Object.assign(img, evaluateImage(img, p.url, { domain: cfg.requiredDomain, allowedPaths: cfg.allowedPaths }));
       const failed = p.images.filter(i => i.status === 'FAIL').length;
       const tag = p.error ? 'ERROR' : failed ? `${failed} FAIL` : 'PASS';
       console.log(`[${done}] ${tag.padEnd(7)} ${p.images.length} imgs  ${p.url}${p.error ? '  — ' + p.error : ''}  (queue: ${queued})`);

@@ -61,6 +61,9 @@ function loadConfig(argv = process.argv.slice(2)) {
     // Query params from the start URL (e.g. wcmmode=disabled) are carried to every crawled page.
     carryParams: Object.fromEntries(start.searchParams),
     requiredDomain: (args.domain || process.env.IMAGE_SRC_DOMAIN || 'benq.com').toLowerCase(),
+    // Comma-separated; an <img> src containing any of these also passes.
+    allowedPaths: (process.env.IMAGE_SRC_ALLOWED_PATHS ?? 'etc.clientlibs/docshub-components')
+      .split(',').map(s => s.trim()).filter(Boolean),
     maxPages: parseInt(args['max-pages'] || process.env.MAX_PAGES || '500', 10),
     headless: !bool(args.headed, false) && headless(true),
     freshLogin: bool(args['fresh-login'], false) || bool(process.env.FORCE_LOGIN, false),

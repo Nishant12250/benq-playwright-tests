@@ -109,7 +109,8 @@ function buildHtml(run, s) {
   .note{background:#fff8e1;border:1px solid #f0d58a;padding:10px 14px;border-radius:6px;font-size:13px}
 </style></head><body>
 <header>
-  <h1>Image src audit — every &lt;img&gt; src must be on ${esc(run.config.requiredDomain)}</h1>
+  <h1>Image src audit</h1>
+  <div class="meta"><strong>Pass rule:</strong> &lt;img&gt; src is hosted on ${esc(run.config.requiredDomain)}${run.config.allowedPaths.map(p => ` <strong>or</strong> contains "${esc(p)}"`).join('')}. Anything else fails.</div>
   <div class="meta">
     Start URL: ${esc(run.config.startUrl)}<br>
     Crawl scope: ${esc(run.config.origin)}${esc(run.config.scope)}<br>
