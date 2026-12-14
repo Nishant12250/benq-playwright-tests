@@ -33,10 +33,11 @@ function loadConfig(argv = process.argv.slice(2)) {
   const password = process.env.AEM_PASSWORD;
   if (!username || !password) throw new Error(`AEM_USERNAME / AEM_PASSWORD missing in ${ENV_FILE}.`);
 
-  // When --url points at a different host than the .env, derive login URL from the new host.
-  const envBase = process.env.AEM_BASE_URL ? new URL(process.env.AEM_BASE_URL).origin : null;
-  const sameHostAsEnv = envBase === start.origin;
-  const loginUrl = (sameHostAsEnv && process.env.AEM_LOGIN_URL)
+  // Use AEM_LOGIN_URL from .env as-is. Only when --url switches to a different host than the
+  // .env START_URL is the login URL derived from the new host instead.
+  const envStartOrigin = process.env.START_URL ? new URL(process.env.START_URL).origin : null;
+  const switchedHost = args.url && envStartOrigin && envStartOrigin !== start.origin;
+  const loginUrl = (!switchedHost && process.env.AEM_LOGIN_URL)
     || `${start.origin}/libs/granite/core/content/login.html`;
 
   // Crawl scope: by default the folder that contains the start page,

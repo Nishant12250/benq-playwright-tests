@@ -41,10 +41,11 @@ async function login(page, cfg) {
     submit ? submit.click() : pass.press('Enter'),
   ]);
 
-  // AEM sets a "login-token" cookie on success.
+  // AEM sets a "login-token" cookie on the login host on success.
+  const loginOrigin = new URL(cfg.loginUrl).origin;
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
-    const cookies = await page.context().cookies(cfg.origin);
+    const cookies = await page.context().cookies(loginOrigin);
     if (cookies.some(c => c.name === 'login-token')) {
       console.log('[auth] Login successful.');
       return;
@@ -70,17 +71,27 @@ async function getAuthenticatedContext(browser, cfg) {
       console.log(`[auth] Reusing saved session (${cfg.sessionFile}).`);
       return { context, page };
     }
-    console.log('[auth] Saved session expired — logging in again.');
+    console.log('[auth] Saved session expired.');
     await context.close();
   }
 
   const context = await browser.newContext(CONTEXT_OPTIONS);
   const page = await context.newPage();
+
+  // Public (publish/dispatcher) sites need no login at all.
+  if (!cfg.freshLogin && await sessionWorks(page, cfg)) {
+    console.log('[auth] Start URL is publicly accessible — no login needed.');
+    return { context, page };
+  }
+
   await login(page, cfg);
   await context.storageState({ path: cfg.sessionFile });
   console.log(`[auth] Session saved to ${cfg.sessionFile}.`);
   if (!(await sessionWorks(page, cfg))) {
-    throw new Error(`Logged in, but the start URL still is not accessible: ${cfg.startUrl}`);
+    const loginHost = new URL(cfg.loginUrl).host;
+    const startHost = new URL(cfg.startUrl).host;
+    throw new Error(`Logged in to ${loginHost}, but the start URL is still not accessible: ${cfg.startUrl}` +
+      (loginHost !== startHost ? `\n  A login on ${loginHost} does not apply to ${startHost}. Set AEM_LOGIN_URL to the same host as START_URL.` : ''));
   }
   return { context, page };
 }

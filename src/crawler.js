@@ -4,18 +4,23 @@ const { isLoginPage, relogin } = require('./auth');
 const SKIP_PATH = /\/(libs|etc|bin|mnt|crx|apps|system|conf)\/|\/editor\.html|logout/i;
 const PAGE_EXT = /\.html?$/i;
 
-// Turn an href into a canonical crawlable URL, or null if it is out of scope.
+// Public AEM sites often map /content/<site>/a/b.html to the short URL /a/b.html, and a page can
+// link with either form. Comparing paths with the /content/<site> prefix removed treats both as one page.
+const shortPath = p => p.replace(/^\/content\/[^/]+(?=\/)/, '');
+
+// Turn an href into { url, key } (url = what to visit, key = for de-duplication), or null if out of scope.
 function normalize(href, cfg) {
   let u;
   try { u = new URL(href); } catch { return null; }
   if (u.origin !== cfg.origin) return null;
-  if (!u.pathname.startsWith(cfg.scope)) return null;
   if (!PAGE_EXT.test(u.pathname)) return null;
   if (SKIP_PATH.test(u.pathname)) return null;
+  const key = shortPath(u.pathname);
+  if (!key.startsWith(shortPath(cfg.scope))) return null;
   u.hash = '';
   u.search = '';
   for (const [k, v] of Object.entries(cfg.carryParams)) u.searchParams.set(k, v);
-  return u.href;
+  return { url: u.href, key };
 }
 
 // Scroll to the bottom so lazy-loaded images swap in their real src.
@@ -63,9 +68,9 @@ async function visit(page, url, cfg, allowRelogin = true) {
 
 // onPage(pageResult) is called after each page so the caller can log progress.
 async function crawl(page, cfg, onPage = () => {}) {
-  const start = normalize(cfg.startUrl, cfg) || cfg.startUrl;
-  const queue = [start];
-  const seen = new Set(queue);
+  const start = normalize(cfg.startUrl, cfg) || { url: cfg.startUrl, key: cfg.startUrl };
+  const queue = [start.url];
+  const seen = new Set([start.key]);
   const pages = [];
 
   while (queue.length && pages.length < cfg.maxPages) {
@@ -82,7 +87,7 @@ async function crawl(page, cfg, onPage = () => {}) {
       result.images = data.images;
       for (const href of data.links) {
         const n = normalize(href, cfg);
-        if (n && !seen.has(n)) { seen.add(n); queue.push(n); }
+        if (n && !seen.has(n.key)) { seen.add(n.key); queue.push(n.url); }
       }
     } catch (e) {
       result.error = `Failed to load: ${e.message.split('\n')[0]}`;
