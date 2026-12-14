@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Secrets and saved AEM login sessions
+.env
+**/.env
+.auth/
+
+# Generated output (recreated on every run)
+benq-cookie-consent-tests/reports/
+benq-cookie-consent-tests/screenshots/
+benq-cookie-consent-tests/screenshots_aem/
+screenshots/
+report_*.html
+*.zip
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

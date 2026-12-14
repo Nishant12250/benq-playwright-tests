@@ -1,0 +1,18 @@
+{
+  "name": "benq-playwright-tests",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "setup": "playwright install chromium",
+    "setup:linux": "playwright install --with-deps chromium",
+    "audit:images": "node run-image-audit.js",
+    "test:cookies": "node run-cookie-tests.js",
+    "test:cookies:aem": "node run-aem-cookie-tests.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "playwright": "^1.65.1"
+  }
+}
